@@ -1,0 +1,1 @@
+ALTER TABLE user_tier3_identity ADD COLUMN IF NOT EXISTS upgrade_pending BOOLEAN DEFAULT FALSE;

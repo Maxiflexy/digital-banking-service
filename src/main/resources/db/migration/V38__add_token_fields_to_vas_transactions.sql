@@ -1,0 +1,3 @@
+ALTER TABLE vas_transactions
+    ADD COLUMN IF NOT EXISTS token VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS units_purchased VARCHAR(20);

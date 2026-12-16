@@ -1,0 +1,432 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: fundquest-digital-banking
+  main:
+    allow-bean-definition-overriding: true
+  profiles:
+    active: '@active-profiles@'
+  
+  datasource:
+    url: ${DATABASE_URL:}
+    username: ${DATABASE_USERNAME:}
+    password: ${DATABASE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 180000
+      max-lifetime: 300000
+      keepalive-time: 60000
+      validation-timeout: 5000
+      leak-detection-threshold: 60000
+      connection-test-query: SELECT 1
+      auto-commit: true
+      pool-name: FundQuestHikariPool
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+
+  # ======================== Redis Configuration ========================
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:3547}
+      password: ${REDIS_PASSWORD:}
+      timeout: 60000
+      database: 0
+
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+          max-wait: 2000ms
+        shutdown-timeout: 100ms
+
+  # Cache Configuration
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000              # Default TTL: 10 minutes (in milliseconds)
+      cache-null-values: false
+      key-prefix: "fundquest:"
+      use-key-prefix: true
+
+# ======================== Identity Verification Service ========================
+identity-verification:
+  base-url: ${IDENTITY_VERIFICATION_BASE_URL:http://localhost:8080}
+  api-key: ${IDENTITY_VERIFICATION_API_KEY:}
+  timeout-seconds: ${IDENTITY_VERIFICATION_TIMEOUT:60}
+  selfie-timeout-seconds: ${IDENTITY_VERIFICATION_SELFIE_TIMEOUT:120}
+  retry-attempts: ${IDENTITY_VERIFICATION_RETRY_ATTEMPTS:2}
+  retry-delay-seconds: ${IDENTITY_VERIFICATION_RETRY_DELAY:2}
+
+
+
+investment:
+  sync:
+    interval-ms: ${INVESTMENT_SYNC_INTERVAL_MS:43200000}
+  accrual:
+    cron: "1 0 0 * * *"
+  cba-effective-date-override: ${CBA_EFFECTIVE_DATE_OVERRIDE:}
+
+fundquest:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer-group-id: ${spring.application.name}
+    sasl-enabled: true
+    security-protocol: SASL_PLAINTEXT
+    sasl-mechanism: PLAIN
+    sasl-jaas-config: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"${KAFKA_SASL_USERNAME:}\" password=\"${KAFKA_SASL_PASSWORD:}\";"
+
+  azure:
+    client-id: ${AZURE_CLIENT_ID:}
+    client-secret: ${AZURE_CLIENT_SECRET:}
+    tenant-id: ${AZURE_TENANT_ID:}
+    vault-uri: ${AZURE_VAULT_URI:}
+
+  jwt:
+    access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:420}  # 7 minutes in seconds
+
+  encryption:
+    enabled: true
+    decryption-excluded-paths:
+      - /api/v1/users/tier-upgrade/address/document/upload
+      - /api/v1/users/tier-upgrade/tier3/identity/document/upload
+      - /api/v1/users/change-address/document
+      - /api/v1/internal
+    encryption-excluded-paths:
+      - /api/v1/export
+      - /api/v1/internal
+
+  service:
+    code: ${FUNDQUEST_SERVICE_CODE:FUNDQUEST}
+    name: ${FUNDQUEST_SERVICE_NAME:FundQuest Digital Banking}
+
+  rate-limiters:
+    default:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 900
+
+    login:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 10
+      black-list-duration: 900
+
+    initiate-registration:
+      max-requests: 2
+      time-window: 60
+      black-list-threshold: 2
+      black-list-duration: 3600
+
+    resend-otp:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    initiate-password-recovery:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    resend-password-recovery-otp:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    verify-password-recoveryOtp:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    initiateDeviceVerification:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    verifyDevice:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 5
+      black-list-duration: 1800
+
+    existing-customer:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    existing-customer-resend-otp:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    existing-customer-verify-otp:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 5
+      black-list-duration: 1800
+
+    existing-customer-password-setup:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    existing-customer-transaction-pin:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    validate-pin:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    refresh-token:
+      max-requests: 10
+      time-window: 60
+      black-list-threshold: 20
+      black-list-duration: 300
+
+    passcode-setup:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    biometric-setup:
+      max-requests: 3
+      time-window: 3600
+      black-list-threshold: 10
+      black-list-duration: 3600
+
+    biometric-login:
+      max-requests: 5
+      time-window: 300
+      black-list-threshold: 15
+      black-list-duration: 900
+
+    biometric-revoke:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    verify-otp:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    verify-bvn:
+      max-requests: 3
+      time-window: 120
+      black-list-threshold: 10
+      black-list-duration: 900
+
+    complete-registration:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    tier-upgrade-verify-identity:
+      max-requests: 5
+      time-window: 120
+      black-list-threshold: 10
+      black-list-duration: 900
+
+    identity-consent:
+      max-requests: 5
+      time-window: 120
+      black-list-threshold: 10
+      black-list-duration: 900
+
+    account-opening-consent:
+      max-requests: 5
+      time-window: 120
+      black-list-threshold: 10
+      black-list-duration: 900
+
+    address-suggest:
+      max-requests: 25
+      time-window: 60
+      black-list-threshold: 30
+      black-list-duration: 300
+
+    reverse-geocode:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 30
+      black-list-duration: 300
+
+    submit-address:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    change-address:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    change-address-document:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    upload-address-document:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    submit-address-document:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    email-capture:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 5
+      black-list-duration: 1800
+
+    verify-email-otp:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    resend-email-otp:
+      max-requests: 3
+      time-window: 300
+      black-list-threshold: 3
+      black-list-duration: 1800
+
+    tier3-identity-upload:
+      max-requests: 5
+      time-window: 60
+      black-list-threshold: 15
+      black-list-duration: 600
+
+    tier3-identity-submit:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 10
+      black-list-duration: 600
+
+    tier3-next-of-kin-submit:
+      max-requests: 3
+      time-window: 60
+      black-list-threshold: 10
+      black-list-duration: 600
+
+
+# ======================== Logging Configuration ========================
+logging:
+  level:
+    com.fundquest.digitalbanking: DEBUG
+    org.springframework.web: INFO
+    org.flywaydb: INFO
+    org.springframework.boot.autoconfigure.security: ERROR
+    org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: ERROR
+    org.apache.kafka.clients.consumer.internals.ConsumerRebalanceListenerInvoker: ERROR
+    org.apache.kafka.clients.consumer.internals.ConsumerUtils: ERROR
+    org.apache.kafka.clients.consumer.internals.SubscriptionState: ERROR
+    org.springframework.kafka.listener.KafkaMessageListenerContainer: ERROR
+    org.apache.kafka.clients.consumer.ConsumerConfig: WARN
+    org.apache.kafka.clients.producer.ProducerConfig: WARN
+    org.apache.kafka.clients.admin.AdminClientConfig: WARN
+    org.apache.kafka.common.utils.AppInfoParser: WARN
+    org.apache.kafka.common.telemetry.internals.KafkaMetricsCollector: WARN
+    org.apache.kafka.clients.consumer.internals.LegacyKafkaConsumer: WARN
+    org.apache.kafka.clients.Metadata: WARN
+    com.openhtmltopdf: ERROR
+
+# ======================== Swagger/OpenAPI Configuration ========================
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+notification-service:
+  url: ${NOTIFICATION_SERVICE_URL:}
+  client-id: ${NOTIFICATION_CLIENT_ID:}
+  client-secret: ${NOTIFICATION_CLIENT_SECRET:}
+
+app:
+  login-link: ${APP_LOGIN_LINK:https://app.fundquestnigeria.com/login}
+
+  sms:
+    disabled: ${SMS_DISABLED:false}
+    provider: ${SMS_PROVIDER:vanso}
+    vanso:
+      url: ${VANSO_SMS_URL:}
+      system-id: ${VANSO_SYSTEM_ID:}
+      password: ${VANSO_PASSWORD:}
+      src: ${VANSO_SRC:}
+
+  vas:
+    provider: ${VAS_PROVIDER:CORAL_PAY}
+    payment:
+      bypass: ${VAS_PAYMENT_BYPASS:false}
+    coralpay:
+      base-url: ${CORALPAY_VAS_BASE_URL:https://sandbox1.coralpay.com/coralpay-vas/api}
+      username: ${CORALPAY_VAS_USERNAME:}
+      password: ${CORALPAY_VAS_PASSWORD:}
+    interswitch:
+      base-url: ${INTERSWITCH_VAS_BASE_URL:https://qa.interswitchng.com/quicktellerservice/api/v5}
+      passport-url: ${INTERSWITCH_PASSPORT_URL:https://qa.interswitchng.com/passport}
+      client-id: ${INTERSWITCH_CLIENT_ID:}
+      client-secret: ${INTERSWITCH_CLIENT_SECRET:}
+      terminal-id: ${INTERSWITCH_TERMINAL_ID:3PBL0001}
+
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 10000   # 10s connect timeout
+        read-timeout: 90000      # 90s read timeout for CBA and other Feign clients
+
+internal:
+  auth:
+    header-value: ${INTERNAL_AUTH_HEADER_VALUE:preshared-key}
+

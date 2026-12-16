@@ -1,0 +1,2 @@
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS account_opening_consent_granted BOOLEAN NOT NULL DEFAULT FALSE;

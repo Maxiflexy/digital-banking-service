@@ -1,0 +1,2 @@
+ALTER TABLE users
+    ADD COLUMN backoffice_provisioned BOOLEAN NOT NULL DEFAULT FALSE;

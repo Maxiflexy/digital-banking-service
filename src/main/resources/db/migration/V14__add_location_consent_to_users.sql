@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN location_consent_granted BOOLEAN NOT NULL DEFAULT FALSE;
